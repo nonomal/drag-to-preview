@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<!-- Mirrored from e826bwscpk.fellou.io/peek-pop-lightweight-browser-extension-JwnZVx8s by HTTrack Website Copier/3.x [XR&CO'2014], Tue, 09 Sep 2025 14:59:30 GMT -->
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peek Pop - 链接预览&搜索&稍后阅读</title>
+    <link rel="icon" type="image/svg+xml" href='data:image/svg+xml;utf8,
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 399 399" preserveAspectRatio="xMidYMid meet">
+      <g transform="translate(0,399) scale(0.1,-0.1)" fill="black">
+        <path d="M1615 3820 c-569 -68 -1029 -460 -1209 -1030 -56 -175 -56 -179 -56 -1287 0 -722 3 -1038 11 -1075 46 -215 217 -372 430 -395 275 -28 527 228 489 499 -27 186 -136 284 -326 294 l-64 3 0 815 c0 865 1 890 49 1028 96 280 323 499 606 584 78 23 108 27 230 28 160 0 219 -12 352 -74 92 -43 145 -77 229 -150 33 -27 63 -50 68 -50 9 0 182 157 320 289 l79 76 -74 68 c-192 177 -442 304 -702 358 -114 23 -321 33 -432 19z"/>
+        <path d="M2750 3823 c0 -5 104 -109 231 -233 l231 -226 -251 -233 c-276 -257 -291 -277 -311 -404 -7 -48 -8 -105 0 -191 17 -193 -7 -341 -80 -503 -77 -170 -240 -332 -421 -418 -148 -70 -201 -78 -516 -83 l-283 -4 0 -269 0 -269 258 0 c348 0 467 18 692 105 128 50 278 137 383 222 240 197 422 498 488 808 25 116 35 362 20 475 l-11 85 161 155 c89 85 166 157 172 159 5 2 81 -68 168 -155 l159 -159 0 573 0 572 -545 0 c-300 0 -545 -3 -545 -7z"/>
+        <path d="M1636 2745 c-85 -34 -149 -97 -193 -185 -24 -48 -27 -67 -28 -150 0 -82 4 -103 27 -152 35 -76 95 -138 170 -179 59 -32 69 -34 158 -34 81 0 103 4 150 26 191 89 271 329 172 512 -36 67 -120 141 -187 166 -80 30 -191 28 -269 -4z"/>
+      </g>
+    </svg>' />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap"
+        rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #2d3748;
+            background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header */
+        header {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo {
+            width: 40px;
+            height: 40px;
+            filter: hue-rotate(25deg) saturate(0.8) brightness(0.9);
+            transition: all 0.3s ease;
+        }
+
+        .logo:hover {
+            transform: scale(1.05);
+            filter: hue-rotate(25deg) saturate(1) brightness(0.8);
+        }
+
+        .brand-name {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-links {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: #4a5568;
+            font-weight: 500;
+            transition: color 0.3s ease;
+            position: relative;
+        }
+
+        .nav-links a:hover {
+            color: #667eea;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+        }
+
+        .nav-links a:hover::after {
+            width: 100%;
+        }
+
+        /* Hero Section */
+        .hero {
+            padding: 120px 0 80px;
+            text-align: center;
+            background: linear-gradient(135deg, #f7fafc 0%, #e2e8f0 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(102, 126, 234, 0.05) 0%, transparent 70%);
+            animation: float 20s ease-in-out infinite;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: rotate(0deg) translate(0, 0);
+            }
+
+            33% {
+                transform: rotate(120deg) translate(30px, -30px);
+            }
+
+            66% {
+                transform: rotate(240deg) translate(-20px, 20px);
+            }
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero-logo {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 2rem;
+            filter: hue-rotate(25deg) saturate(0.9) brightness(0.8);
+            animation: pulse 3s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero p {
+            font-size: 1.25rem;
+            color: #718096;
+            margin-bottom: 2.5rem;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .download-badges {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 1rem 1rem;
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 50px;
+            text-decoration: none;
+            color: #4a5568;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .badge:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.15);
+            border-color: #667eea;
+        }
+
+        .badge i {
+            font-size: 1.1rem;
+        }
+
+        /* Section Styles */
+        .section {
+            padding: 80px 0;
+            position: relative;
+        }
+
+        .section:nth-child(even) {
+            background: rgba(255, 255, 255, 0.6);
+        }
+
+        .section h2 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 3rem;
+            background: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Cards */
+        .card {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(102, 126, 234, 0.1);
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .feature-card {
+            text-align: center;
+            padding: 2.5rem 2rem;
+        }
+
+        .feature-icon {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 1.5rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+        }
+
+        .feature-card h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #2d3748;
+        }
+
+        .feature-card p {
+            color: #718096;
+            line-height: 1.6;
+        }
+
+        /* Installation Section */
+        .installation-content {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .installation-steps {
+            display: grid;
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .step {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .step-number {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .step-content h4 {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #2d3748;
+        }
+
+        .step-content p {
+            color: #718096;
+        }
+
+        /* FAQ Section */
+        .faq-item {
+            margin-bottom: 1.5rem;
+        }
+
+        .faq-question {
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            padding: 1.5rem;
+            width: 100%;
+            text-align: left;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #2d3748;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .faq-question:hover {
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .faq-answer {
+            padding: 1.5rem;
+            background: rgba(247, 250, 252, 0.8);
+            border-radius: 0 0 15px 15px;
+            color: #718096;
+            line-height: 1.6;
+            display: none;
+        }
+
+        .faq-answer.active {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .faq-icon {
+            transition: transform 0.3s ease;
+        }
+
+        .faq-question.active .faq-icon {
+            transform: rotate(180deg);
+        }
+
+        /* Table Styles */
+        .support-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 2rem 0;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+        }
+
+        .support-table th,
+        .support-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        .support-table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+        }
+
+        .support-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .support-table .supported {
+            color: #38a169;
+            font-weight: 600;
+        }
+
+        .support-table .not-supported {
+            color: #e53e3e;
+            font-weight: 600;
+        }
+
+        /* Code blocks */
+        code {
+            background: rgba(102, 126, 234, 0.1);
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 0.9rem;
+            color: #9C7AEA;
+        }
+
+        .code-block {
+            background: rgba(45, 55, 72, 0.95);
+            color: #e2e8f0;
+            padding: 1.5rem;
+            border-radius: 15px;
+            margin: 1rem 0;
+            font-family: 'Monaco', 'Consolas', monospace;
+            overflow-x: auto;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+
+            .hero p {
+                font-size: 1.1rem;
+            }
+
+            .download-badges {
+                flex-direction: row;
+                align-items: center;
+            }
+
+            .section h2 {
+                font-size: 2rem;
+            }
+
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .step {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 0 15px;
+            }
+
+            .hero {
+                padding: 100px 0 60px;
+            }
+
+            .section {
+                padding: 60px 0;
+            }
+
+            .card {
+                padding: 1.5rem;
+            }
+        }
+
+        /* Scroll animations */
+        .fade-in {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s ease;
+        }
+
+        .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <nav class="container">
+            <div class="logo-container">
+                <svg class="logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"
+                    preserveAspectRatio="xMidYMid meet">
+                    <g transform="translate(20,80) scale(0.015,-0.015)" fill="url(#logoGradient)" stroke="none">
+                        <path d="M1615 3820 c-569 -68 -1029 -460 -1209 -1030 -56 -175 -56 -179 -56
+                    -1287 0 -722 3 -1038 11 -1075 46 -215 217 -372 430 -395 275 -28 527 228 489
+                    499 -27 186 -136 284 -326 294 l-64 3 0 815 c0 865 1 890 49 1028 96 280 323
+                    499 606 584 78 23 108 27 230 28 160 0 219 -12 352 -74 92 -43 145 -77 229
+                    -150 33 -27 63 -50 68 -50 9 0 182 157 320 289 l79 76 -74 68 c-192 177 -442
+                    304 -702 358 -114 23 -321 33 -432 19z" />
+                        <path d="M2750 3823 c0 -5 104 -109 231 -233 l231 -226 -251 -233 c-276 -257
+                    -291 -277 -311 -404 -7 -48 -8 -105 0 -191 17 -193 -7 -341 -80 -503 -77 -170
+                    -240 -332 -421 -418 -148 -70 -201 -78 -516 -83 l-283 -4 0 -269 0 -269 258 0
+                    c348 0 467 18 692 105 128 50 278 137 383 222 240 197 422 498 488 808 25 116
+                    35 362 20 475 l-11 85 161 155 c89 85 166 157 172 159 5 2 81 -68 168 -155
+                    l159 -159 0 573 0 572 -545 0 c-300 0 -545 -3 -545 -7z" />
+                        <path d="M1636 2745 c-85 -34 -149 -97 -193 -185 -24 -48 -27 -67 -28 -150 0
+                    -82 4 -103 27 -152 35 -76 95 -138 170 -179 59 -32 69 -34 158 -34 81 0 103 4
+                    150 26 191 89 271 329 172 512 -36 67 -120 141 -187 166 -80 30 -191 28 -269
+                    -4z" />
+                    </g>
+                    <defs>
+                        <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" style="stop-color:#4a5568" />
+                            <stop offset="100%" style="stop-color:#2d3748" />
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <span class="brand-name">Peek Pop</span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="#installation">安装</a></li>
+                <li><a href="#features">功能</a></li>
+                <li><a href="#usage">用法</a></li>
+                <li><a href="#faq">常见问题</a></li>
+                <li><a href="https://github.com/u-Sir/peek-pop/issues">反馈</a></li>
+                <li><a
+                        href="mailto:peekpop.official@gmail.com?subject=Feedback&amp;body=Please%20write%20your%20feedback%20here.">联系</a>
+                </li>
+                <li><a href="index.html">EN</a></li>
+                <li><a href="index-chs.html">简中</a></li>
+            </ul>
+        </nav>
+    </header>
+
+
+    <main>
+
+        <div class="demo-video-container"
+            style="margin: 2rem auto; max-width: 100%; max-height: calc(100vh - 41px); margin-top: 41px; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.15);">
+            <video src="./demo.mp4" autoplay loop muted playsinline
+                style="width: 100%; height: auto; display: block;"></video>
+        </div>
+        <!-- Hero Section -->
+        <section class="hero">
+            <div class="container">
+                <div class="hero-content fade-in">
+                    <svg class="hero-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"
+                        preserveAspectRatio="xMidYMid meet">
+                        <g transform="translate(10,90) scale(0.02,-0.02)" fill="url(#heroLogoGradient)" stroke="none">
+                            <path d="M1615 3820 c-569 -68 -1029 -460 -1209 -1030 -56 -175 -56 -179 -56
+                    -1287 0 -722 3 -1038 11 -1075 46 -215 217 -372 430 -395 275 -28 527 228 489
+                    499 -27 186 -136 284 -326 294 l-64 3 0 815 c0 865 1 890 49 1028 96 280 323
+                    499 606 584 78 23 108 27 230 28 160 0 219 -12 352 -74 92 -43 145 -77 229
+                    -150 33 -27 63 -50 68 -50 9 0 182 157 320 289 l79 76 -74 68 c-192 177 -442
+                    304 -702 358 -114 23 -321 33 -432 19z" />
+                            <path d="M2750 3823 c0 -5 104 -109 231 -233 l231 -226 -251 -233 c-276 -257
+                    -291 -277 -311 -404 -7 -48 -8 -105 0 -191 17 -193 -7 -341 -80 -503 -77 -170
+                    -240 -332 -421 -418 -148 -70 -201 -78 -516 -83 l-283 -4 0 -269 0 -269 258 0
+                    c348 0 467 18 692 105 128 50 278 137 383 222 240 197 422 498 488 808 25 116
+                    35 362 20 475 l-11 85 161 155 c89 85 166 157 172 159 5 2 81 -68 168 -155
+                    l159 -159 0 573 0 572 -545 0 c-300 0 -545 -3 -545 -7z" />
+                            <path d="M1636 2745 c-85 -34 -149 -97 -193 -185 -24 -48 -27 -67 -28 -150 0
+                    -82 4 -103 27 -152 35 -76 95 -138 170 -179 59 -32 69 -34 158 -34 81 0 103 4
+                    150 26 191 89 271 329 172 512 -36 67 -120 141 -187 166 -80 30 -191 28 -269
+                    -4z" />
+                        </g>
+                        <defs>
+                            <linearGradient id="heroLogoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#667eea" />
+                                <stop offset="100%" style="stop-color:#764ba2" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                    <h1>Peek Pop</h1>
+                    <p>通过简单的双击即可即时预览链接，而不会打断你的工作流程。</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Installation Section -->
+        <section id="installation" class="section">
+            <div class="container">
+                <h2 class="fade-in">安装</h2>
+                <div class="download-badges">
+                    <a href="https://addons.mozilla.org/firefox/addon/peek_pop" class="badge">
+                        <i class="fab fa-firefox-browser"></i>&nbspFirefox </a>
+                    <a href="https://chrome.google.com/webstore/detail/fjllepdpgikphekgbinhpdkalliiejdh" class="badge">
+                        <i class="fab fa-chrome"></i>&nbspChrome
+                    </a>
+                    <a href="https://microsoftedge.microsoft.com/addons/detail/ecpgdeolbpelhdjcplojlpdmfppjljop"
+                        class="badge">
+                        <i class="fab fa-edge"></i>&nbspEdge
+                    </a>
+                    <a href="https://github.com/u-Sir/peek-pop/releases/latest" class="badge">
+                        <i class="fab fa-github"></i>&nbspGitHub
+                    </a>
+                </div>
+                <div class="installation-content">
+                    <div class="card fade-in">
+                        <h3 style="text-align: center; margin-bottom: 2rem; font-size: 1.5rem; color: #2d3748;">快速
+                            设置指南</h3>
+                        <div class="installation-steps">
+                            <div class="step">
+                                <div class="step-number">1</div>
+                                <div class="step-content">
+                                    <h4>安装扩展</h4>
+                                    <p>选择您的浏览器，并使用上面的下载按钮从官方商店安装 Peek Pop。</p>
+                                </div>
+                            </div>
+                            <div class="step">
+                                <div class="step-number">2</div>
+                                <div class="step-content">
+                                    <h4>访问选项页面</h4>
+                                    <p>安装后，建议访问选项页面以自定义设置并根据需要调整插件。</p>
+                                </div>
+                            </div>
+                            <div class="step">
+                                <div class="step-number">3</div>
+                                <div class="step-content">
+                                    <h4>配置设置</h4>
+                                    <p>根据您的偏好设置黑名单、自定义快捷键并调整预览行为。</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- Key Features Section -->
+        <section id="features" class="section">
+            <div class="container">
+                <h2 class="fade-in">主要特性</h2>
+                <div class="features-grid">
+                    <div class="card feature-card fade-in">
+                        <div class="feature-icon">
+                            <i class="fas fa-eye"></i>
+                        </div>
+                        <h3>页面预览</h3>
+                        <p>即时预览网页，而无需离开当前选项卡。在决定访问之前快速查看内容。</p>
+                    </div>
+                    <div class="card feature-card fade-in">
+                        <div class="feature-icon">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <h3>搜索功能</h3>
+                        <p>
+                        <p>快速搜索并找到您所选内容中确切需要的内容。</p>
+                        </p>
+                    </div>
+                    <div class="card feature-card fade-in">
+                        <div class="feature-icon">
+                            <i class="fas fa-bookmark"></i>
+                        </div>
+                        <h3>稍后阅读</h3>
+                        <p>将页面保存以供稍后阅读，永远不会失去对重要内容的跟踪。</p>
+
+                    </div>
+                    <div class="card feature-card fade-in">
+                        <div class="feature-icon">
+                            <i class="fas fa-hand-pointer"></i>
+                        </div>
+                        <h3>灵活触发</h3>
+                        <p>通过双击、拖动、悬停、点击激活预览，并可以选择使用修饰键。</p>
+                    </div>
+                    <div class="card feature-card fade-in">
+                        <div class="feature-icon">
+                            <i class="fas fa-cog"></i>
+                        </div>
+                        <h3>可定制设置</h3>
+                        <p>通过选项页面提供广泛的自定义选项，以根据您的特定工作流程量身定制扩展。</p>
+                    </div>
+                    <div class="card feature-card fade-in">
+                        <div class="feature-icon">
+                            <i class="fas fa-ban"></i>
+                        </div>
+                        <h3>黑名单支持</h3>
+                        <p>支持多种格式，包括正则表达式、通配符和纯文本，以排除特定网站的预览。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+
+        <!-- Usage Section -->
+        <section id="usage" class="section">
+            <div class="container">
+                <h2 class="fade-in">使用指南</h2>
+
+                <div class="card fade-in">
+                    <h3><i class="fas fa-list"></i> 黑名单格式示例</h3>
+                    <p>使用以下格式配置要排除在预览之外的网站：</p>
+                    <div class="code-block">
+                        <strong>取反格式，添加后其它非 NOT: 开头的规则将会跳过:</strong><br>
+                        <code>NOT:https://example.com/*</code><br><br>
+                        <strong>正则表达式格式:</strong><br>
+                        <code>/^https:\/\/example\.com\/.*$/</code><br><br>
+                        <strong>通配符格式:</strong><br>
+                        <code>https://example.com/*</code><br><br>
+                        <strong>纯文本格式:</strong><br>
+                        <code>https://example.com</code><br><br>
+
+                        <strong>常见模式示例</strong><br>
+                        <strong>文件:</strong><br>
+                        <code>/\.(zip|rar|7z|exe|msi|md|pdf|docx?|xlsx?|pptx?|apk|dmg|iso)(\?.*)?$/</code><br><br>
+
+                        <strong>图片:</strong><br>
+                        <code>/\.(jpg|jpeg|avif|png|svg|ico|webp|gif)(\?.*)?$/</code><br><br>
+
+                        <strong>视频:</strong><br>
+                        <code>/\.(mp4|mkv|rmvb|rm|avi|ts|mov|flv)(\?.*)?$/</code><br><br>
+
+                        <strong>音频:</strong><br>
+                        <code>/\.(mp3|flac|ogg|wav|aac)(\?.*)?$/</code><br><br>
+
+                        <strong>下载链接:</strong><br>
+                        <code>/^(magnet:\?xt=urn:[a-z0-9]+:[a-f0-9]{32,40}.*|https?:\/\/[^\s]+\/dl[a-zA-Z0-9\/%+=_-]+)$/</code>
+                    </div>
+                </div>
+
+                <div class="card fade-in">
+                    <h3><i class="fas fa-map-marker-alt"></i> 支持哪些位置中的链接？</h3>
+
+                    <table class="support-table">
+                        <thead>
+                            <tr>
+                                <th>位置</th>
+                                <th>支持?</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>普通页面</td>
+                                <td class="supported">✅ 是</td>
+                            </tr>
+                            <tr>
+                                <td>在 iframe 内部</td>
+                                <td class="supported">✅ 是</td>
+                            </tr>
+                            <tr>
+                                <td>在开放的 shadow root 内部</td>
+                                <td class="supported">✅ 是</td>
+                            </tr>
+                            <tr>
+                                <td>在封闭的 shadow root 内部</td>
+                                <td class="not-supported">⚠️ 只能通过右键菜单预览链接</td>
+                            </tr>
+                            <tr>
+                                <td>在 canvas 内部</td>
+                                <td class="not-supported">❌ 否</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- FAQ Section -->
+        <section id="faq" class="section">
+            <div class="container">
+                <h2 class="fade-in">常见问题</h2>
+
+                <div class="faq-item fade-in">
+                    <button class="faq-question" onclick="toggleFAQ(this)">
+                        双击预览是否会影响网页原有单击和拖拽动作？
+                        <i class="fas fa-chevron-down faq-icon"></i>
+                    </button>
+                    <div class="faq-answer">
+                        不会。
+                    </div>
+                </div>
+
+
+                <div class="faq-item fade-in">
+                    <button class="faq-question" onclick="toggleFAQ(this)">
+                        是否可以置顶预览窗口？
+                        <i class="fas fa-chevron-down faq-icon"></i>
+                    </button>
+                    <div class="faq-answer">
+                        由于浏览器扩展的限制，无法直接通过扩展实现此功能。但是，您可以使用第三方软件，例如 <strong>PowerToys - Always On Top</strong>
+                        来实现此目的。请不要忘记在设置页面中取消勾选 <strong>“焦点回到原窗口”</strong> 选项。
+                    </div>
+                </div>
+
+                <div class="faq-item fade-in">
+                    <button class="faq-question" onclick="toggleFAQ(this)">
+                        为什么在预览期间会触发其他操作？
+                        <i class="fas fa-chevron-down faq-icon"></i>
+                    </button>
+                    <div class="faq-answer">
+                        尝试禁用其他扩展以查看问题是否仍然存在。如果您使用的是 Edge，请检查
+                        <code>edge://settings/superDragDrop</code>。如果问题仍然存在，请在
+                        GitHub 上提单。
+                    </div>
+                </div>
+
+                <div class="faq-item fade-in">
+                    <button class="faq-question" onclick="toggleFAQ(this)">
+                        为什么在商店上的附加组件版本不是最新的？
+                        <i class="fas fa-chevron-down faq-icon"></i>
+                    </button>
+                    <div class="faq-answer">
+                        因为商店的审核过程可能需要长达 7 个工作日。
+                    </div>
+                </div>
+
+                <div class="faq-item fade-in">
+                    <button class="faq-question" onclick="toggleFAQ(this)">
+                        是否可以自定义预览窗口的外观？
+                        <i class="fas fa-chevron-down faq-icon"></i>
+                    </button>
+                    <div class="faq-answer">
+                        预览窗口基于原生浏览器窗口，因此不支持自定义。Firefox 用户可以使用 <code>userChrome.css</code> 进行调整。
+                    </div>
+                </div>
+
+                <div class="faq-item fade-in">
+                    <button class="faq-question" onclick="toggleFAQ(this)">
+                        是否可以在使用拖动预览时保留页面的原始拖动功能？
+                        <i class="fas fa-chevron-down faq-icon"></i>
+                    </button>
+                    <div class="faq-answer">
+                        您可以在设置中启用 <strong>"仅拖拽到空白处时才响应"</strong> 选项，以保留页面的原生拖动行为。
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Known Issues Section -->
+        <section class="section">
+            <div class="container">
+                <h2 class="fade-in">已知问题</h2>
+
+                <div class="card fade-in">
+                    <h3><i class="fab fa-apple"></i> 在 macOS 上</h3>
+                    <p>预览弹出窗口在全屏模式下无法正常工作。为了获得最佳效果，请在非全屏模式下使用该窗口。</p>
+                </div>
+
+                <div class="card fade-in">
+                    <h3><i class="fa fa-globe"></i> 不兼容 Arc/Dia/Vivaldi </h3>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Detect language (e.g., "zh-CN", "en-US")
+        const lang = navigator.language || navigator.userLanguage;
+
+        // Check if it’s Simplified Chinese
+        if (lang && lang.toLowerCase().startsWith('zh')) {
+            // Redirect to Chinese page if not already there
+            if (!location.pathname.includes('index-chs.html') && document.referrer !== 'https://u-sir.github.io/peek-pop/index-chs.html') {
+                location.href = 'index-chs.html';
+            }
+        }
+
+        // FAQ Toggle
+        function toggleFAQ(button) {
+            const answer = button.nextElementSibling;
+            const isActive = button.classList.contains('active');
+
+            // Close all FAQ items
+            document.querySelectorAll('.faq-question').forEach(q => {
+                q.classList.remove('active');
+                q.nextElementSibling.classList.remove('active');
+            });
+
+            // Toggle current item
+            if (!isActive) {
+                button.classList.add('active');
+                answer.classList.add('active');
+            }
+        }
+
+        // Scroll animations
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, observerOptions);
+
+        // Observe all fade-in elements
+        document.querySelectorAll('.fade-in').forEach(el => {
+            observer.observe(el);
+        });
+
+        // Header scroll effect
+        let lastScrollTop = 0;
+        window.addEventListener('scroll', () => {
+            const header = document.querySelector('header');
+            const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+
+            if (scrollTop > lastScrollTop && scrollTop > 100) {
+                header.style.transform = 'translateY(-100%)';
+            } else {
+                header.style.transform = 'translateY(0)';
+            }
+
+            if (scrollTop > 50) {
+                header.style.background = 'rgba(255, 255, 255, 0.95)';
+                header.style.boxShadow = '0 2px 20px rgba(0, 0, 0, 0.1)';
+            } else {
+                header.style.background = 'rgba(255, 255, 255, 0.9)';
+                header.style.boxShadow = 'none';
+            }
+
+            lastScrollTop = scrollTop;
+        });
+
+        // Smooth scrolling for navigation links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    const headerHeight = document.querySelector('header').offsetHeight;
+                    const targetPosition = target.offsetTop - headerHeight - 20;
+
+                    window.scrollTo({
+                        top: targetPosition,
+                        behavior: 'smooth'
+                    });
+                }
+            });
+        });
+
+        // Add loading animation
+        window.addEventListener('load', () => {
+            document.body.style.opacity = '0';
+            document.body.style.transition = 'opacity 0.5s ease';
+
+            setTimeout(() => {
+                document.body.style.opacity = '1';
+            }, 100);
+        });
+    </script>
+
+</body>
+
+</html>
